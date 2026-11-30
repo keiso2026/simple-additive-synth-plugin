@@ -1,0 +1,62 @@
+name: Build macOS plugin
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Configure (universal binary, deployment target 10.13)
+        run: >
+          cmake -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_OSX_DEPLOYMENT_TARGET=10.13
+          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Verify minimum macOS version (minos, fail if above target)
+        run: |
+          set -e
+          fail=0
+          while IFS= read -r bin; do
+            echo "== $bin"
+            for arch in x86_64 arm64; do
+              thin="/tmp/minos-check-${arch}"
+              if lipo "$bin" -thin "$arch" -output "$thin" 2>/dev/null; then
+                minos=$(vtool -show-build "$thin" | awk '/minos/{print $2; exit}')
+                echo "  $arch minos: $minos"
+                limit="10.13"; [ "$arch" = "arm64" ] && limit="11.0"
+                highest=$(printf '%s\n%s\n' "$limit" "$minos" | sort -V | tail -1)
+                if [ "$highest" != "$limit" ]; then echo "  ERROR: $arch minos $minos exceeds $limit"; fail=1; fi
+              fi
+            done
+          done < <(find build -type f -path '*/Contents/MacOS/*')
+          exit $fail
+
+      - name: List built artefacts
+        run: find build -path '*_artefacts*' \( -name '*.vst3' -o -name '*.component' \) -print
+
+      - name: Package artefacts into a zip
+        run: |
+          mkdir -p dist
+          find build -type d \( -name '*.vst3' -o -name '*.component' \) -exec cp -R {} dist/ \;
+          ls -la dist
+          ditto -c -k --keepParent dist SimpleAdditiveSynth-macOS.zip
+
+      - name: Upload artefacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: SimpleAdditiveSynth-macOS
+          path: |
+            SimpleAdditiveSynth-macOS.zip
+            build/**/*_artefacts/**/*.vst3
+            build/**/*_artefacts/**/*.component
+          if-no-files-found: error
