@@ -130,3 +130,11 @@ xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/Components/"Simple Addit
 - 倍音加算（サイン波×8、レベルスライダー8本、Shapeプリセット6種）、ADSR 3アンカー方式（Low＝H1／Mid＝H4／High＝H8、間は出力値を補間）、プリセット5種、Poly/Mono＋ポルタメント、Vel Vol／Vel Bright／Porta Vel、ピッチベンド±2半音、モジュレーションホイール＝ビブラート、PANIC、マスターボリューム
 - エイリアシング対策（サンプルレートの45%超の倍音をフェードアウト）、クリップ防止の自動ノーマライズ
 - UI内のタイトルはプラグイン名のみ（デベロッパー名なし）。画面右下にバージョン表示
+
+## ライセンス
+
+Copyright (C) 2026 keiso
+
+このプロジェクトはフリーソフトウェアです。GNU Affero General Public License v3.0（AGPL-3.0）の条件のもとで利用できます。全文は同梱の LICENSE ファイルをご覧ください。
+
+フレームワークには JUCE 8 を使用しており、JUCE の AGPLv3 オープンソースライセンスのもとで利用しています。
